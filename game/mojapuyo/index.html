@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>もじゃもじゃチェイン</title>
 <meta name="claude:search" content="赤い目を光らせた毛むくじゃらの丸いキャラクターが2匹ずつ落ちてくる落ちものパズルゲーム。同じ色を4匹以上つなげて消し、連鎖でスコアを稼ぐ。キーボードでもスマホのボタン操作でも遊べる。">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap">
 <style>
@@ -14,7 +14,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 :root[data-theme="dark"]{--bg:#0f1329;--fg:#eef0ff;--panel:#1a2040;--mut:#9aa4d6;--btn:#232b57;--btnb:#38437f}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--bg);color:var(--fg);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+body{background:var(--bg);color:var(--fg);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 #app{touch-action:none;overscroll-behavior:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 12px;box-sizing:border-box}
 #hud{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;max-width:420px}
 #stats{display:flex;gap:16px}
@@ -315,6 +315,11 @@ function endG(e){
  soft=false;G=null;
 }
 ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,endG));
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
+let lastTap=0;
+document.addEventListener('touchend',e=>{const n=Date.now();if(n-lastTap<350&&!e.target.closest('button'))e.preventDefault();lastTap=n},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener('dblclick',e=>e.preventDefault());
 fit();hud();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 requestAnimationFrame(ts=>{last=ts;frame(ts)});
