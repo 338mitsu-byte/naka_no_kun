@@ -15,7 +15,7 @@ box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:en
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--bg);color:var(--fg);font-family:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Yu Gothic",sans-serif;font-weight:700;user-select:none;-webkit-user-select:none;touch-action:manipulation}
-#app{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 12px;box-sizing:border-box}
+#app{touch-action:none;overscroll-behavior:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 12px;box-sizing:border-box}
 #hud{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;max-width:420px}
 #stats{display:flex;gap:16px}
 #stats div{display:flex;flex-direction:column;line-height:1.1}
@@ -38,8 +38,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #foot{width:100%;max-width:420px}
 #ctrl{display:flex;justify-content:space-between;gap:10px}
 .g{display:flex;gap:8px}
-#ctrl button{width:clamp(52px,15vw,66px);height:clamp(52px,15vw,66px);font-size:22px;touch-action:none}
-#hint{display:none;margin:0;text-align:center;font-size:12px;color:var(--mut);font-weight:500}
+#ctrl button{width:clamp(58px,17vw,76px);height:clamp(58px,17vw,76px);font-size:28px;touch-action:none}
+#hint{margin:0;text-align:center;font-size:12px;line-height:1.5;color:var(--mut);font-weight:500}
 @media (hover:hover) and (pointer:fine){#ctrl{display:none}#hint{display:block}}
 </style>
 </head>
@@ -59,8 +59,8 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
  </div>
  <div id="foot">
   <div id="ctrl">
-   <div class="g"><button data-a="L" aria-label="左へ">◀</button><button data-a="D" aria-label="加速して落とす">▼</button><button data-a="R" aria-label="右へ">▶</button></div>
-   <div class="g"><button data-a="CCW" aria-label="左回転">↺</button><button data-a="CW" aria-label="右回転">↻</button></div>
+   <div class="g"><button data-a="CCW" aria-label="左回転">↺</button></div>
+   <div class="g"><button data-a="CW" aria-label="右回転">↻</button></div>
   </div>
   <p id="hint">←→ 移動　↓ 加速　↑・X 右回転　Z 左回転　P 一時停止</p>
  </div>
@@ -280,6 +280,40 @@ document.querySelectorAll('#ctrl button').forEach(b=>{
  const up=()=>{clearTimeout(to);clearInterval(id);if(a==='D')soft=false};
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));
 });
+if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='画面をなぞって左右に移動　長押しした位置へ寄せる　指を下げると加速';
+let G=null;
+const app=$('app');
+function aim(x,y,once){
+ if(state!=='play'||!cur)return;
+ const rc=cv.getBoundingClientRect(),tc=Math.max(0,Math.min(COLS-1,Math.floor((x-rc.left)/cell))),py=rc.top+(cur.r+1.5)*cell;
+ if(cur.c>tc){mv(-1);soft=false}
+ else if(cur.c<tc){mv(1);soft=false}
+ else if(y>py+cell*.8){if(once){if(fits(cur.r+1,cur.c,cur.o)){cur.r++;score++;acc=0}}else soft=true}
+ else soft=false;
+}
+app.addEventListener('pointerdown',e=>{
+ if(G||e.pointerType==='mouse'||e.target.closest('button')||!$('ov').classList.contains('hide'))return;
+ G={id:e.pointerId,sx:e.clientX,sy:e.clientY,lx:e.clientX,x:e.clientX,y:e.clientY,drag:false,hold:false};
+ try{app.setPointerCapture(e.pointerId)}catch(x){}
+ G.to=setTimeout(()=>{if(!G||G.drag)return;G.hold=true;aim(G.x,G.y);G.iv=setInterval(()=>aim(G.x,G.y),90)},160);
+});
+app.addEventListener('pointermove',e=>{
+ if(!G||e.pointerId!==G.id)return;
+ G.x=e.clientX;G.y=e.clientY;
+ if(!G.drag&&Math.hypot(G.x-G.sx,G.y-G.sy)>12){G.drag=true;G.hold=false;G.lx=G.x;clearTimeout(G.to);clearInterval(G.iv);soft=false}
+ if(!G.drag||state!=='play'||!cur)return;
+ const st=cell*.75;
+ while(Math.abs(G.x-G.lx)>=st){const d=G.x>G.lx?1:-1;mv(d);G.lx+=d*st}
+ const dy=G.y-G.sy;
+ if(dy>cell*.9)soft=true;else if(dy<cell*.4)soft=false;
+});
+function endG(e){
+ if(!G||e.pointerId!==G.id)return;
+ clearTimeout(G.to);clearInterval(G.iv);
+ if(e.type==='pointerup'&&!G.drag&&!G.hold)aim(e.clientX,e.clientY,true);
+ soft=false;G=null;
+}
+['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,endG));
 fit();hud();
 if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
 requestAnimationFrame(ts=>{last=ts;frame(ts)});
