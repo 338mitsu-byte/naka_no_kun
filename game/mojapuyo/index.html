@@ -41,6 +41,7 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 #ctrl button{width:clamp(58px,17vw,76px);height:clamp(58px,17vw,76px);font-size:28px;touch-action:none}
 #hint{margin:0;text-align:center;font-size:12px;line-height:1.5;color:var(--mut);font-weight:500}
 @media (hover:hover) and (pointer:fine){#ctrl{display:none}#hint{display:block}}
+@media (pointer:coarse){#ctrl{display:none}}
 </style>
 </head>
 <body>
@@ -240,7 +241,7 @@ function draw(){
 function fit(){
  dpr=Math.min(window.devicePixelRatio||1,2);
  const app=$('app'),extra=$('hud').offsetHeight+$('foot').offsetHeight+20+16;
- cell=Math.max(18,Math.floor(Math.min((app.clientWidth-24)/COLS,(app.clientHeight-extra)/(ROWS+1),52)));
+ cell=Math.max(18,Math.floor(Math.min((app.clientWidth-16)/COLS,(app.clientHeight-extra)/(ROWS+1),matchMedia('(pointer:coarse)').matches?96:52)));
  cv.style.width=cell*COLS+'px';cv.style.height=cell*(ROWS+1)+'px';
  cv.width=cell*COLS*dpr;cv.height=cell*(ROWS+1)*dpr;
  nv.style.width='30px';nv.style.height='60px';nv.width=30*dpr;nv.height=60*dpr;
@@ -280,7 +281,7 @@ document.querySelectorAll('#ctrl button').forEach(b=>{
  const up=()=>{clearTimeout(to);clearInterval(id);if(a==='D')soft=false};
  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,up));
 });
-if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='画面をなぞって左右に移動　長押しした位置へ寄せる　指を下げると加速';
+if(matchMedia('(pointer:coarse)').matches)$('hint').textContent='タップで回転（左側は左回し・右側は右回し）　なぞって移動　指を下げると加速　長押しで寄せる';
 let G=null;
 const app=$('app');
 function aim(x,y,once){
@@ -295,7 +296,7 @@ app.addEventListener('pointerdown',e=>{
  if(G||e.pointerType==='mouse'||e.target.closest('button')||!$('ov').classList.contains('hide'))return;
  G={id:e.pointerId,sx:e.clientX,sy:e.clientY,lx:e.clientX,x:e.clientX,y:e.clientY,drag:false,hold:false};
  try{app.setPointerCapture(e.pointerId)}catch(x){}
- G.to=setTimeout(()=>{if(!G||G.drag)return;G.hold=true;aim(G.x,G.y);G.iv=setInterval(()=>aim(G.x,G.y),90)},160);
+ G.to=setTimeout(()=>{if(!G||G.drag)return;G.hold=true;aim(G.x,G.y);G.iv=setInterval(()=>aim(G.x,G.y),90)},220);
 });
 app.addEventListener('pointermove',e=>{
  if(!G||e.pointerId!==G.id)return;
@@ -310,7 +311,7 @@ app.addEventListener('pointermove',e=>{
 function endG(e){
  if(!G||e.pointerId!==G.id)return;
  clearTimeout(G.to);clearInterval(G.iv);
- if(e.type==='pointerup'&&!G.drag&&!G.hold)aim(e.clientX,e.clientY,true);
+ if(e.type==='pointerup'&&!G.drag&&!G.hold&&state==='play'&&cur)rot(e.clientX<innerWidth/2?-1:1);
  soft=false;G=null;
 }
 ['pointerup','pointercancel'].forEach(ev=>app.addEventListener(ev,endG));
