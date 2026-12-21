@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>老人の仕事 — モジャの森</title>
-<meta name="claude:search" content="ドゥーム／ストーナー系バンド「老人の仕事」の落ちものパズルゲーム。赤い渦巻きの目をしたモジャを同じ色で4つ以上つなげて消し、連鎖でスコアを稼ぐ。エメラルドグリーンと珊瑚色、クリーム色のサイケデリックなスクリーン印刷ポスターのような世界観。スマホはタップとスワイプで遊べる。">
+<title>老人の仕事 — 延々</title>
+<meta name="claude:search" content="ドゥーム／サイケバンド「老人の仕事」の落ちものパズルゲーム。赤い渦巻きの目をしたモジャを同じ色で4つ以上つなげて消し、「○○ドゥーム」の連鎖でスコアを稼ぐ。曲名をもとにした謎めいた文言と、レベルごとに変わる背景、プロビデンスの目。スマホはタップとスワイプで遊べる。">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Shippori+Mincho+B1:wght@500;800&family=IM+Fell+English:ital@1&display=swap">
@@ -14,6 +14,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:linear-gradient(#0a2822,#1f7a66 20%,#e8cf84 36%,#f2604f 50%,#f7e2a6 62%,#0b1d16 62.2%,#050b08);color:var(--fg);font-family:'Shippori Mincho B1','Hiragino Mincho ProN','Yu Mincho',serif;font-weight:800;user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none;-webkit-text-size-adjust:100%}
 body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;mix-blend-mode:overlay;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)'/%3E%3C/svg%3E")}
+#bg0{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
 #bg{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
 #app{position:relative;touch-action:none;overscroll-behavior:none;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:8px 12px;box-sizing:border-box}
 #hud{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;max-width:420px}
@@ -49,19 +50,19 @@ button:focus-visible{outline:3px solid #f0584a;outline-offset:3px}
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="goo"><feGaussianBlur stdDeviation="1"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 22 -10"/></filter></svg>
-<canvas id="bg" aria-hidden="true"></canvas>
+<canvas id="bg" aria-hidden="true"></canvas><canvas id="bg0" aria-hidden="true"></canvas>
 <div id="app">
  <div id="hud">
   <div id="stats">
-   <div><small>贖罪</small><b id="sc">0</b></div>
-   <div><small>聖痕</small><b id="hi">0</b></div>
-   <div><small>深度</small><b id="lv">1</b></div>
+   <div><small>螺旋</small><b id="sc">0</b></div>
+   <div><small>霊峰</small><b id="hi">0</b></div>
+   <div><small>眼下</small><b id="lv">1</b></div>
   </div>
   <div id="side"><button id="pause" aria-label="一時停止">❚❚</button><canvas id="next" aria-label="次のモジャ"></canvas></div>
  </div>
  <div id="stage">
   <canvas id="board" aria-label="ゲーム盤面"></canvas>
-  <div id="ov"><div id="card"><div class="eva">miserere · qokeedy · daiin · shol</div><h1 id="ot">老人の仕事</h1><div class="orn">✺</div><p id="op">― モジャの森 ―<br>夜の森で、儀式は始まる。<br>同じ色のモジャを四つ結び、炎にくべよ。<br>灰からまた結ばれれば、輪は連なり、扉は開く。<br>赤い瞳が、罪を数えている。</p><button id="go">儀式を始める</button></div></div>
+  <div id="ov"><div id="card"><div class="eva">一 ・ 二 ・ 三</div><h1 id="ot">老人の仕事</h1><div class="orn">✺</div><p id="op">霊峰を望み、庵にて嗅ぐ。<br>翔んでみせろ、とモジャは言う。<br>個にあらず、多にあらず。<br>延々試みる、延々省みる、延々。</p><button id="go">試みる</button></div></div>
  </div>
  <div id="foot">
   <div id="ctrl">
@@ -87,9 +88,10 @@ grid=empty();nxt=pair();
 
 const valid=(r,c)=>c>=0&&c<COLS&&r<ROWS&&(r<0||grid[r][c]<0);
 const fits=(r,c,o)=>valid(r,c)&&valid(r+DR[o],c+DC[o]);
-function hud(){if(score>best)best=score;$('sc').textContent=score;$('hi').textContent=best;$('lv').textContent=level}
+function kn(n){return ['〇','一','二','三','四','五','六','七','八','九','十'][n]||n}
+function hud(){if(score>best)best=score;$('sc').textContent=score;$('hi').textContent=best;$('lv').textContent=kn(level)}
 function showOv(h,p,b){$('ot').textContent=h;$('ot').classList.toggle('long',h.length>6);$('op').textContent=p;$('go').textContent=b;$('ov').classList.remove('hide');$('go').focus()}
-function reset(){grid=empty();score=0;cleared=0;level=1;chain=0;marks.clear();popT=0;nxt=pair();spawn();state='play';$('ov').classList.add('hide');hud()}
+function reset(){grid=empty();score=0;cleared=0;level=1;if(lastTh!==0)setTheme(true);chain=0;marks.clear();popT=0;lvT=0;nxt=pair();spawn();state='play';$('ov').classList.add('hide');hud()}
 function spawn(){
  if(grid[0][2]>=0){over();return}
  cur={r:0,c:2,o:0,k:nxt};nxt=pair();acc=0;
@@ -97,7 +99,7 @@ function spawn(){
 function over(){
  state='over';cur=null;
  try{localStorage.setItem('moja-best',best)}catch(e){}
- showOv('罪は償われなかった','贖罪 '+score+(score>0&&score>=best?'　聖痕を更新した':'')+'　…森は、すべてを覚えている。','もう一度');
+ showOv('戯れか。匂わないか。','ドゥーム '+score+(score>0&&score>=best?'　霊峰に至った':'')+'　個にあらず多にあらず。','延々試みる');
 }
 function mv(d){if(cur&&fits(cur.r,cur.c+d,cur.o))cur.c+=d}
 function rot(d){
@@ -144,8 +146,8 @@ function clearMarks(){
  });
  chain++;
  score+=pend.n*10*Math.max(1,CP[Math.min(chain-1,CP.length-1)]+pend.gb);
- cleared+=pend.n;level=1+(cleared/40|0);
- if(chain>=2){popTxt=chain+'連鎖';popT=1300}
+ const pl=level;cleared+=pend.n;level=1+(cleared/40|0);if(level!==pl){setTheme(true);lvTxt=kn(level)+'　'+TH[(level-1)%TH.length].n;lvT=2800}
+ if(chain>=2){popTxt=chain+'ドゥーム';popT=1500}
  marks.clear();state='settle';t=0;hud();
 }
 function frame(ts){
@@ -168,7 +170,7 @@ function frame(ts){
  }else if(state==='flash'){
   t+=dt;if(t>=420)clearMarks();
  }
- popT=Math.max(0,popT-dt);
+ popT=Math.max(0,popT-dt);lvT=Math.max(0,lvT-dt);
  parts=parts.filter(p=>(p.l+=dt)<800);
  parts.forEach(p=>{const d=dt/1000;p.x+=p.vx*d;p.y+=p.vy*d;p.vy+=9*d;p.vx*=.985;p.rt+=p.vr*d});
  draw();requestAnimationFrame(frame);
@@ -208,10 +210,10 @@ function blobs(c,list,s,ox,oy){
  c.globalAlpha=1;
 }
 function draw(){
- const W=COLS*cell,H=(ROWS+1)*cell;
+ const W=COLS*cell,H=(ROWS+1)*cell,T=TH[(level-1)%TH.length];
  g.setTransform(dpr,0,0,dpr,0,0);
- const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#07140f');bg.addColorStop(1,'#0d241b');g.fillStyle=bg;g.fillRect(0,0,W,H);
- const gl=g.createLinearGradient(0,H,0,H*.5);gl.addColorStop(0,'rgba(240,88,74,.34)');gl.addColorStop(1,'rgba(240,88,74,0)');g.fillStyle=gl;g.fillRect(0,H*.5,W,H*.5);
+ const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,T.bd[0]);bg.addColorStop(1,T.bd[1]);g.fillStyle=bg;g.fillRect(0,0,W,H);
+ const gl=g.createLinearGradient(0,H,0,H*.5);gl.addColorStop(0,'rgba('+T.glow+',.34)');gl.addColorStop(1,'rgba('+T.glow+',0)');g.fillStyle=gl;g.fillRect(0,H*.5,W,H*.5);
  g.fillStyle='#040a07';g.fillRect(0,0,W,cell);
  g.strokeStyle='rgba(243,226,176,.08)';g.lineWidth=1;g.beginPath();
  for(let c=1;c<COLS;c++){g.moveTo(c*cell,0);g.lineTo(c*cell,H)}
@@ -221,16 +223,26 @@ function draw(){
  g.fillText('×',2.5*cell,1.5*cell);
 
  g.save();g.translate(W/2,H*.52);g.rotate(now/70000);
- g.strokeStyle='rgba(240,88,74,.24)';g.lineWidth=1;
+ g.strokeStyle='rgba('+T.sig+',.22)';g.lineWidth=1;
  const R0=W*.46;
- [1,.82,.6,.38].forEach(f=>{g.beginPath();g.arc(0,0,R0*f,0,7);g.stroke()});
+ [1,.82].forEach(f=>{g.beginPath();g.arc(0,0,R0*f,0,7);g.stroke()});
  g.beginPath();for(let i=0;i<48;i++){const a=i*Math.PI/24,r1=R0*.82,r2=R0*(i%4?.9:1);g.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);g.lineTo(Math.cos(a)*r2,Math.sin(a)*r2)}g.stroke();
- g.beginPath();for(let i=0;i<7;i++){const a=i*Math.PI*2/7-Math.PI/2,b=(i+3)*Math.PI*2/7-Math.PI/2,R=R0*.6;g.moveTo(Math.cos(a)*R,Math.sin(a)*R);g.lineTo(Math.cos(b)*R,Math.sin(b)*R)}g.stroke();
+ g.restore();
+ g.save();g.translate(W/2,H*.5);
+ const tr=W*.32;
+ g.strokeStyle='rgba('+T.sig+',.3)';g.lineWidth=Math.max(1.5,cell*.05);g.lineJoin='round';
+ for(let i=0;i<36;i++){const a=i*Math.PI/18,r1=tr*1.08,r2=tr*(i%2?1.25:1.4);g.beginPath();g.moveTo(Math.cos(a)*r1,Math.sin(a)*r1);g.lineTo(Math.cos(a)*r2,Math.sin(a)*r2);g.stroke()}
+ g.beginPath();g.moveTo(0,-tr);g.lineTo(tr*.866,tr*.5);g.lineTo(-tr*.866,tr*.5);g.closePath();
+ g.fillStyle='rgba('+T.sig+',.06)';g.fill();g.stroke();
+ const ew=tr*.5,ey=tr*.08;
+ g.beginPath();g.moveTo(-ew,ey);g.quadraticCurveTo(0,ey-ew*.75,ew,ey);g.quadraticCurveTo(0,ey+ew*.75,-ew,ey);g.closePath();g.stroke();
+ g.beginPath();g.arc(0,ey,ew*.34,0,7);g.stroke();
+ g.fillStyle='rgba('+T.sig+',.35)';g.beginPath();g.arc(0,ey,ew*.15,0,7);g.fill();
  g.restore();
 
- g.fillStyle='rgba(22,84,66,.7)';
- [[.02,.14,.6],[.2,.07,.36],[.8,.08,.42],[.97,.15,.66]].forEach(([fx,fw,fh])=>{const x=fx*W,w=fw*W*.5;g.beginPath();g.moveTo(x-w,H);g.lineTo(x,H*(1-fh));g.lineTo(x+w,H);g.fill()});
- const mg=g.createRadialGradient(W*.78,cell*2.4,0,W*.78,cell*2.4,cell*1.6);mg.addColorStop(0,'rgba(240,88,74,.16)');mg.addColorStop(1,'rgba(240,88,74,0)');g.fillStyle=mg;g.fillRect(0,0,W,cell*5);
+ g.globalAlpha=.55;g.fillStyle=T.sp[1];
+ [[.02,.14,.6],[.2,.07,.36],[.8,.08,.42],[.97,.15,.66]].forEach(([fx,fw,fh])=>{const x=fx*W,w=fw*W*.5;g.beginPath();g.moveTo(x-w,H);g.lineTo(x,H*(1-fh));g.lineTo(x+w,H);g.fill()});g.globalAlpha=1;
+ const mg=g.createRadialGradient(W*.78,cell*2.4,0,W*.78,cell*2.4,cell*1.6);mg.addColorStop(0,'rgba('+T.glow+',.16)');mg.addColorStop(1,'rgba('+T.glow+',0)');g.fillStyle=mg;g.fillRect(0,0,W,cell*5);
  g.fillStyle='rgba(247,226,166,.12)';g.beginPath();g.arc(W*.78,cell*2.4,cell*.55,0,7);g.fill();
  g.strokeStyle='rgba(236,100,90,.92)';g.lineWidth=Math.max(2,cell*.09);
  [0,W].forEach((bx,si)=>{const d=si?-1:1,vx=y=>bx+d*(cell*.12+Math.sin(y/cell*1.6+si*2)*cell*.07);
@@ -252,10 +264,11 @@ function draw(){
  parts.forEach(p=>{g.globalAlpha=1-p.l/800;g.fillStyle=FC[p.k];g.save();g.translate(p.x*cell,p.y*cell);g.rotate(p.rt);g.beginPath();g.ellipse(0,0,cell*.11,cell*.025,0,0,7);g.fill();g.restore()});
  g.globalAlpha=1;
  const vg=g.createRadialGradient(W/2,H*.5,W*.25,W/2,H*.5,H*.75);vg.addColorStop(0,'rgba(0,6,4,0)');vg.addColorStop(1,'rgba(0,6,4,.5)');g.fillStyle=vg;g.fillRect(0,0,W,H);
+ if(lvT>0){g.globalAlpha=Math.max(0,Math.min(1,lvT/600,(2800-lvT)/300));g.font=cell*.5+'px "Reggae One",serif';g.lineWidth=cell*.12;g.strokeStyle='#0a0f0c';g.fillStyle='#f6e3a8';g.textAlign='center';g.strokeText(lvTxt,W/2,cell*2.2);g.fillText(lvTxt,W/2,cell*2.2);g.globalAlpha=1}
  if(popT>0){
   g.globalAlpha=Math.min(1,popT/400);
   g.font=cell*.85+'px "Reggae One","Shippori Mincho B1",serif';
-  g.lineWidth=cell*.16;g.strokeStyle='#0a0f0c';g.fillStyle='#f6e3a8';g.shadowColor='#f0584a';g.shadowBlur=cell*.5;
+  g.lineWidth=cell*.16;g.strokeStyle='#0a0f0c';g.fillStyle=parseInt(popTxt)>=4?'#ff7a60':'#f6e3a8';g.shadowColor='#f0584a';g.shadowBlur=cell*.5;
   const y=H*.42-(1-popT/1300)*cell*1.2;
   g.strokeText(popTxt,W/2,y);g.fillText(popTxt,W/2,y);g.shadowBlur=0;g.globalAlpha=1;
  }
@@ -264,41 +277,58 @@ function draw(){
  blobs(ng,[{x:0,y:0,k:nxt[1],d:s,land:false},{x:0,y:1,k:nxt[0],land:false}],30,0,0);
 }
 const bgc=$('bg'),bg=bgc.getContext('2d');
-function drawBg(){
+const TH=[
+ {n:'霊峰を望む',sky:[[0,'#0a2822'],[.2,'#1f7a66'],[.38,'#e8cf84'],[.58,'#f2604f'],[.82,'#f6a98a'],[1,'#f7e2a6']],ca:'rgba(247,226,166,.24)',cb:'rgba(240,88,74,.22)',sp:['#1d6b58','#2a8a70','#123d33'],gr:['#0f2a21','#040a07'],co:['#e8cf84','#f2808a','#f0a070'],tube:'#d98a6a',brain:'#d8505e',bd:['#07140f','#0d241b'],glow:'240,88,74',sig:'240,88,74'},
+ {n:'月世界',sky:[[0,'#04060f'],[.25,'#151a45'],[.5,'#4a2a6a'],[.78,'#c04a70'],[1,'#f2a878']],ca:'rgba(190,110,200,.22)',cb:'rgba(240,120,140,.2)',sp:['#0e1a3a','#1a2a5a','#0a1028'],gr:['#0b0b1c','#030308'],co:['#8fa0e8','#e07aa8','#a8c0f0'],tube:'#7a7ac0',brain:'#a04888',bd:['#080a16','#10142a'],glow:'200,80,150',sig:'210,110,200'},
+ {n:'眼下に雲',sky:[[0,'#1a0303'],[.25,'#6a0c10'],[.5,'#c8341f'],[.78,'#f08a3c'],[1,'#ffd88a']],ca:'rgba(255,200,120,.2)',cb:'rgba(120,10,10,.28)',sp:['#3a0a0a','#5a1212','#240606'],gr:['#1a0505','#060101'],co:['#f0c070','#e05a40','#f09060'],tube:'#c0503a',brain:'#a02030',bd:['#120706','#220c0a'],glow:'255,110,40',sig:'255,90,60'},
+ {n:'鬱金香',sky:[[0,'#14110a'],[.25,'#5a4a18'],[.5,'#c8a63c'],[.78,'#e8883a'],[1,'#fff0b8']],ca:'rgba(255,240,180,.25)',cb:'rgba(200,120,40,.22)',sp:['#5a4a1a','#7a6528','#3a2e10'],gr:['#1a1405','#060501'],co:['#f0d890','#d8a050','#e8c070'],tube:'#b89050',brain:'#8a6a30',bd:['#0f0d07','#1c170a'],glow:'240,170,50',sig:'240,190,80'},
+ {n:'螺旋の旋に問う',sky:[[0,'#03121a'],[.25,'#0c3e50'],[.5,'#4aa0a8'],[.78,'#bfe8dc'],[1,'#f4fff8']],ca:'rgba(230,255,245,.24)',cb:'rgba(80,170,190,.22)',sp:['#0f5a5a','#1a7a78','#083a3c'],gr:['#061a1c','#020809'],co:['#bfe8dc','#8ad0d8','#e0f4f0'],tube:'#6ab8b8',brain:'#3a8a9a',bd:['#06141a','#0a222a'],glow:'90,220,220',sig:'110,230,230'}
+];
+let lastTh=0,lvT=0,lvTxt='';
+function setTheme(anim){
+ const i=(level-1)%TH.length;
+ if(anim){
+  const b0=$('bg0');b0.width=bgc.width;b0.height=bgc.height;b0.getContext('2d').drawImage(bgc,0,0);
+  b0.style.transition='none';b0.style.opacity=1;drawBg(TH[i]);void b0.offsetWidth;
+  b0.style.transition='opacity 1.4s ease';b0.style.opacity=0;
+ }else drawBg(TH[i]);
+ lastTh=i;
+}
+function drawBg(T=TH[(level-1)%TH.length]){
  const w=innerWidth,h=innerHeight,d=Math.min(window.devicePixelRatio||1,2);
  bgc.width=w*d;bgc.height=h*d;bg.setTransform(d,0,0,d,0,0);
  let sd=7;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const hz=h*.66,sk=bg.createLinearGradient(0,0,0,hz);
- [[0,'#0a2822'],[.2,'#1f7a66'],[.38,'#e8cf84'],[.58,'#f2604f'],[.82,'#f6a98a'],[1,'#f7e2a6']].forEach(([o,c])=>sk.addColorStop(o,c));
+ T.sky.forEach(([o,c])=>sk.addColorStop(o,c));
  bg.fillStyle=sk;bg.fillRect(0,0,w,hz);
  for(let i=0;i<7;i++){
   const y0=hz*(.12+i*.1),am=h*.03+rn()*h*.02,f=.006+rn()*.006,ph=rn()*6;
-  bg.fillStyle=i%2?'rgba(247,226,166,.24)':'rgba(240,88,74,.22)';bg.beginPath();bg.moveTo(0,y0+hz*.2);
+  bg.fillStyle=i%2?T.ca:T.cb;bg.beginPath();bg.moveTo(0,y0+hz*.2);
   for(let x=0;x<=w;x+=6)bg.lineTo(x,y0+Math.sin(x*f+ph)*am+Math.sin(x*f*2.7+ph)*am*.4);
   bg.lineTo(w,y0+hz*.2);bg.fill();
  }
  for(let x=-10;x<w+20;x+=8+rn()*16){
   const sh=h*(.04+rn()*.11),sw=14+rn()*22;
-  bg.fillStyle=['#1d6b58','#2a8a70','#123d33'][rn()*3|0];
+  bg.fillStyle=T.sp[rn()*3|0];
   bg.beginPath();bg.moveTo(x-sw/2,hz+2);bg.lineTo(x+(rn()-.5)*4,hz-sh);bg.lineTo(x+sw/2,hz+2);bg.fill();
  }
- const gr=bg.createLinearGradient(0,hz,0,h);gr.addColorStop(0,'#0f2a21');gr.addColorStop(1,'#040a07');
+ const gr=bg.createLinearGradient(0,hz,0,h);gr.addColorStop(0,T.gr[0]);gr.addColorStop(1,T.gr[1]);
  bg.fillStyle=gr;bg.fillRect(0,hz,w,h-hz);
  const br=(x,y,L,a,dp,c)=>{
   if(dp<0)return;const x2=x+Math.cos(a)*L,y2=y+Math.sin(a)*L;
   bg.strokeStyle=c;bg.lineWidth=Math.max(1,dp*1.6);bg.beginPath();bg.moveTo(x,y);bg.lineTo(x2,y2);bg.stroke();
   br(x2,y2,L*.72,a-.45-rn()*.2,dp-1,c);br(x2,y2,L*.72,a+.45+rn()*.2,dp-1,c);
  };
- for(let i=0;i<14;i++){const sx=i<7?rn()*w*.3:w*(.7+rn()*.3);br(sx,h+4,h*(.05+rn()*.05),-Math.PI/2+(rn()-.5)*.6,4,['#e8cf84','#f2808a','#f0a070'][i%3])}
+ for(let i=0;i<14;i++){const sx=i<7?rn()*w*.3:w*(.7+rn()*.3);br(sx,h+4,h*(.05+rn()*.05),-Math.PI/2+(rn()-.5)*.6,4,T.co[i%3])}
  bg.lineCap='round';
  for(let i=0;i<6;i++){
   const sx=i<3?w*(.03+i*.08):w*(.78+(i-3)*.08),ty=h-h*(.06+rn()*.06),tx=sx+(rn()-.5)*w*.04;
-  bg.strokeStyle='#d98a6a';bg.lineWidth=w*.03+4;bg.beginPath();bg.moveTo(sx,h+10);bg.lineTo(tx,ty);bg.stroke();
+  bg.strokeStyle=T.tube;bg.lineWidth=w*.03+4;bg.beginPath();bg.moveTo(sx,h+10);bg.lineTo(tx,ty);bg.stroke();
   bg.strokeStyle='#2a0f0c';bg.lineWidth=w*.014+2;bg.beginPath();bg.moveTo(tx,ty);bg.lineTo(tx,ty);bg.stroke();
  }
  bg.lineCap='butt';
  [[.1,.94],[.9,.95]].forEach(([fx,fy])=>{
-  bg.fillStyle='#d8505e';bg.beginPath();bg.arc(w*fx,h*fy,w*.06,0,7);bg.fill();
+  bg.fillStyle=T.brain;bg.beginPath();bg.arc(w*fx,h*fy,w*.06,0,7);bg.fill();
   bg.strokeStyle='#7a1f2e';bg.lineWidth=1.5;
   for(let k=1;k<5;k++){bg.beginPath();bg.arc(w*fx,h*fy,w*.012*k,0,7);bg.stroke()}
  });
@@ -312,7 +342,7 @@ function fit(){
  nv.style.width='30px';nv.style.height='60px';nv.width=30*dpr;nv.height=60*dpr;
 }
 function pause(){
- if(state==='play'||state==='settle'||state==='flash'){from=state;state='pause';soft=false;showOv('祈りの刻','モジャたちは息を潜め、こちらを見ている。','儀式を続ける')}
+ if(state==='play'||state==='settle'||state==='flash'){from=state;state='pause';soft=false;showOv('月世界','息を止めて、雲を見下ろしている。','省みる')}
 }
 function go(){
  if(state==='pause'){state=from;$('ov').classList.add('hide')}else reset();
